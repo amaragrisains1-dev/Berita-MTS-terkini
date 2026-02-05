@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amar News - Redaksi Tama</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .news-content { font-family: 'Merriweather', serif; line-height: 1.8; }
+        .modal { transition: opacity 0.25s ease; }
+    </style>
+</head>
+<body class="bg-white text-gray-900">
+
+    <nav class="border-b border-gray-100 sticky top-0 bg-white/90 backdrop-blur-md z-40">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-baseline gap-1">
+                <span class="text-2xl font-extrabold tracking-tighter text-blue-800">AMAR</span>
+                <span class="text-2xl font-light tracking-tighter text-gray-500">NEWS</span>
+            </div>
+            
+            <button onclick="toggleEditor()" class="bg-gray-900 hover:bg-blue-700 text-white text-sm font-bold py-2 px-5 rounded-full transition-all flex items-center gap-2 shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+                Tulis Berita
+            </button>
+        </div>
+    </nav>
+
+    <main class="max-w-3xl mx-auto px-4 py-12">
+        <div id="display-area">
+            <header>
+                <div id="view-category" class="text-blue-600 font-bold text-xs uppercase tracking-widest mb-4">PENGUMUMAN</div>
+                <h1 id="view-title" class="text-4xl md:text-5xl font-extrabold mb-6 leading-[1.15] text-gray-900">
+                    Belum ada berita yang diterbitkan.
+                </h1>
+                
+                <div class="flex items-center gap-3 mb-10 pb-6 border-b border-gray-100">
+                    <div class="h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center font-bold text-blue-700">RT</div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Redaksi Tama</p>
+                        <p id="view-date" class="text-xs text-gray-500">-</p>
+                    </div>
+                </div>
+            </header>
+
+            <article id="view-content" class="news-content text-lg text-gray-700 whitespace-pre-line">
+                Klik tombol "Tulis Berita" untuk mulai membuat berita pertama Anda. Berita ini akan tersimpan secara otomatis di browser Anda selama 1 minggu.
+            </article>
+
+            <div id="copy-section" class="mt-16 py-6 border-t border-gray-50 flex justify-center hidden">
+                <button onclick="copyArticle()" class="text-sm text-gray-400 hover:text-blue-600 flex items-center gap-2 transition font-medium">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
+                    Salin teks berita untuk dibagikan
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="editor-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none modal">
+        <div class="bg-white w-full max-w-2xl m-4 rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-6 border-b flex justify-between items-center bg-gray-50">
+                <h2 class="font-bold text-gray-800">Panel Editor Redaksi Tama</h2>
+                <button onclick="toggleEditor()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">&times;</button>
+            </div>
+            
+            <div class="p-6 space-y-4">
+                <input type="text" id="input-category" placeholder="Kategori Berita (misal: NASIONAL)" class="w-full p-3 bg-gray-100 border-none rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <input type="text" id="input-title" placeholder="Judul Berita" class="w-full p-3 bg-gray-100 border-none rounded-lg font-bold text-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                <textarea id="input-content" rows="10" placeholder="Tuliskan isi berita lengkap..." class="w-full p-3 bg-gray-100 border-none rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                
+                <button onclick="publishNews()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-4 rounded-xl shadow-lg transition-transform active:scale-95">
+                    Terbitkan & Simpan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('editor-modal');
+        const STORAGE_KEY = 'amar_news_data';
+        const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000; // Waktu dalam Milidetik
+
+        // Fungsi saat pertama kali web dibuka
+        window.onload = function() {
+            loadSavedNews();
+        };
+
+        function toggleEditor() {
+            modal.classList.toggle('opacity-0');
+            modal.classList.toggle('pointer-events-none');
+        }
+
+        function publishNews() {
+            const title = document.getElementById('input-title').value;
+            const category = document.getElementById('input-category').value;
+            const content = document.getElementById('input-content').value;
+
+            if(!title || !content) {
+                alert("Mohon isi judul dan konten berita.");
+                return;
+            }
+
+            const newsData = {
+                title: title,
+                category: category || "UMUM",
+                content: content,
+                date: new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+                timestamp: new Date().getTime() // Simpan waktu saat ini
+            };
+
+            // Simpan ke LocalStorage
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(newsData));
+
+            displayNews(newsData);
+            toggleEditor();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function displayNews(data) {
+            document.getElementById('view-title').innerText = data.title;
+            document.getElementById('view-category').innerText = data.category;
+            document.getElementById('view-content').innerText = data.content;
+            document.getElementById('view-date').innerText = data.date;
+            document.getElementById('copy-section').classList.remove('hidden');
+        }
+
+        function loadSavedNews() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            
+            if (savedData) {
+                const parsedData = JSON.parse(savedData);
+                const currentTime = new Date().getTime();
+
+                // Cek apakah sudah lewat 1 minggu (7 hari)
+                if (currentTime - parsedData.timestamp > ONE_WEEK_MS) {
+                    localStorage.removeItem(STORAGE_KEY);
+                    console.log("Berita lama (1 minggu+) telah dihapus otomatis.");
+                } else {
+                    displayNews(parsedData);
+                }
+            }
+        }
+
+        function copyArticle() {
+            const title = document.getElementById('view-title').innerText;
+            const content = document.getElementById('view-content').innerText;
+            const text = `${title}\n\n${content}\n\n(Sumber: Amar News - Redaksi Tama)`;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Berita berhasil disalin ke clipboard!");
+            });
+        }
+    </script>
+</body>
+</html>
